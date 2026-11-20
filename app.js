@@ -695,7 +695,7 @@ function pdfBytes(pages) {
       })
     }
     // Straight cut guides run across the sheet along both edges of every card.
-    stream += '0.55 G 0.4 w\n';
+    stream += '0.25 G 0.5 w\n';
     for (const x of [mx, mx + cw, mx + cw + gap, mx + 2 * cw + gap, mx + 2 * cw + 2 * gap, mx + 3 * cw + 2 * gap])
       stream += `${x} 0 m ${x} ${ph} l S\n`;
     for (const y of [my, my + ch, my + ch + gap, my + 2 * ch + gap, my + 2 * ch + 2 * gap, my + 3 * ch + 2 * gap])
