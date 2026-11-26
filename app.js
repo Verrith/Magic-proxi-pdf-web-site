@@ -1,5 +1,6 @@
 const $ = s => document.querySelector(s);
 let deck = [],
+  activeTypeFilter = 'all',
   selectionMode = false,
   selectedCards = new Set(),
   deckName = 'Deck',
@@ -58,7 +59,8 @@ function parse(xml) {
         for (const s of ss) map.set(s, {
           url: idToUrl(image),
           imageId: image,
-          name
+          name,
+          lookupName: text(c, ['query']) || name.replace(/\s*\([^)]*\)\.jpg$/i, '').replace(/\.jpe?g$/i, '')
         })
       }
     return map
@@ -80,7 +82,8 @@ function parse(xml) {
       back: uniqueBack || cardback,
       backId: bs.get(slot)?.imageId || backId,
       backKind: uniqueBack ? 'unique' : cardback ? 'common' : 'missing',
-      sourceType: 'xml'
+      sourceType: 'xml',
+      lookupName: fs.get(slot)?.lookupName || bs.get(slot)?.lookupName || fs.get(slot)?.name || bs.get(slot)?.name || ''
     }
   });
 }
@@ -95,6 +98,61 @@ function effectiveBack(card) {
   return customBackImage || (card?.backKind === 'common' && card.back ? card.back : defaultCardBack)
 }
 
+const typeFilterDefinitions = [
+  ['all', 'Toutes'], ['land', 'Terrains'], ['creature', 'Créatures'], ['instant', 'Éphémères'],
+  ['sorcery', 'Rituels'], ['artifact', 'Artefacts'], ['enchantment', 'Enchantements'],
+  ['planeswalker', 'Planeswalkers'], ['battle', 'Batailles'], ['other', 'Autres']
+];
+function cardTypeCategories(card) {
+  const line = String(card.typeLine || card.type || '').toLowerCase();
+  const categories = typeFilterDefinitions.slice(1, -1).map(([key]) => key).filter(key =>
+    new RegExp(`\\b${key}\\b`, 'i').test(line));
+  return categories.length ? categories : ['other'];
+}
+function updateTypeFilters() {
+  const counts = new Map(typeFilterDefinitions.map(([key]) => [key, key === 'all' ? deck.length : 0]));
+  for (const card of deck) for (const category of cardTypeCategories(card)) counts.set(category, (counts.get(category) || 0) + 1);
+  if (activeTypeFilter !== 'all' && !counts.get(activeTypeFilter)) activeTypeFilter = 'all';
+  document.querySelectorAll('[data-card-filter]').forEach(button => {
+    const key = button.dataset.cardFilter, count = counts.get(key) || 0;
+    button.hidden = key !== 'all' && count === 0;
+    button.setAttribute('aria-pressed', String(key === activeTypeFilter));
+    const badge = button.querySelector('.typeFilterCount');
+    if (badge) badge.textContent = String(count);
+  });
+}
+function cardNameKey(value) { return String(value || '').replace(/\s+/g, ' ').trim().toLowerCase(); }
+async function enrichCardTypes(cards) {
+  const missing = cards.filter(card => !card.typeLine);
+  const identifiers = [...new Set(missing.map(card => card.lookupName || card.name).filter(Boolean))];
+  if (!identifiers.length) return;
+  const typeByName = new Map();
+  try {
+    for (let offset = 0; offset < identifiers.length; offset += 30) {
+      const names = identifiers.slice(offset, offset + 30),
+        query = names.map(name => `!${JSON.stringify(name)}`).join(' or '),
+        url = `https://api.scryfall.com/cards/search?q=${encodeURIComponent(query)}&unique=cards`;
+      const response = await fetch(url, {
+        headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(20000)
+      });
+      if (!response.ok) continue;
+      const result = await response.json();
+      for (const card of result.data || []) if (card.type_line) typeByName.set(cardNameKey(card.name), card.type_line);
+      while (result.has_more && result.next_page) {
+        const next = await fetch(result.next_page, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(20000) });
+        if (!next.ok) break;
+        const page = await next.json();
+        for (const card of page.data || []) if (card.type_line) typeByName.set(cardNameKey(card.name), card.type_line);
+        result.has_more = page.has_more; result.next_page = page.next_page;
+      }
+    }
+  } catch { /* Keep the imported cards usable if type lookup is unavailable. */ }
+  for (const card of missing) {
+    const typeLine = typeByName.get(cardNameKey(card.lookupName)) || typeByName.get(cardNameKey(card.name));
+    if (typeLine) card.typeLine = typeLine;
+  }
+}
+
 function updateSelectionControls() {
   const toggle = $('#toggleSelection');
   if (!toggle) return;
@@ -103,6 +161,7 @@ function updateSelectionControls() {
   $('#selectionCount').hidden = !selectionMode;
   $('#selectionCount').textContent = `${selectedCards.size} sélectionnée(s)`;
   $('#selectAll').hidden = !selectionMode;
+  $('#selectAll').textContent = activeTypeFilter === 'all' ? 'Tout sélectionner' : 'Tout sélectionner ici';
   $('#deleteSelected').hidden = !selectionMode;
   $('#deleteSelected').disabled = selectedCards.size === 0;
   $('#deleteSelected').textContent = `Supprimer (${selectedCards.size})`;
@@ -111,8 +170,10 @@ function updateSelectionControls() {
 function render() {
   const host = $('#cards');
   host.innerHTML = '';
+  updateTypeFilters();
   for (const card of [...selectedCards]) if (!deck.includes(card)) selectedCards.delete(card);
-  deck.forEach((c, index) => {
+  deck.filter(card => activeTypeFilter === 'all' || cardTypeCategories(card).includes(activeTypeFilter)).forEach(c => {
+    const index = deck.indexOf(c);
     const e = document.createElement('div');
     e.className = `card${selectionMode ? ' selectionMode' : ''}${selectedCards.has(c) ? ' selected' : ''}`;
     e.tabIndex = 0;
@@ -147,13 +208,18 @@ function render() {
   updateSelectionControls();
 }
 
+document.querySelectorAll('[data-card-filter]').forEach(button => button.addEventListener('click', () => {
+  activeTypeFilter = button.dataset.cardFilter;
+  render();
+}));
 $('#toggleSelection').addEventListener('click', () => {
   selectionMode = !selectionMode;
   selectedCards.clear();
   render();
 });
 $('#selectAll').addEventListener('click', () => {
-  deck.forEach(card => selectedCards.add(card));
+  deck.filter(card => activeTypeFilter === 'all' || cardTypeCategories(card).includes(activeTypeFilter))
+    .forEach(card => selectedCards.add(card));
   render();
 });
 $('#deleteSelected').addEventListener('click', () => {
@@ -247,10 +313,10 @@ $('#xmlFile').addEventListener('change', async e => {
     if (!f) return;
     deck = parse(await f.text());
     deckName = f.name.replace(/\.[^.]+$/, '') || 'Deck';
+    status('Classement des cartes par type…');
+    await enrichCardTypes(deck);
     render();
-    status(
-      `${deck.length} carte(s) chargée(s). Les images apparaissent au fur et à mesure du chargement.`
-    )
+    status(`${deck.length} carte(s) chargée(s). Les cartes peuvent maintenant être filtrées par type.`)
   } catch (err) {
     deck = [];
     render();
@@ -308,7 +374,7 @@ function archidektCard(entry, section) {
     backKind: back ? 'unique' : 'missing',
     quantity: Math.max(1, Number(entry.quantity) || 1),
     section,
-    type: [...(oracle.types || []), ...(oracle.subTypes || [])].join(' ')
+    typeLine: oracle.typeLine || oracle.type_line || [...(oracle.types || []), ...(oracle.subTypes || [])].join(' ')
   }
 }
 
@@ -355,7 +421,8 @@ $('#loadArchidekt').addEventListener('click', async () => {
         frontId: '',
         back: imported.back,
         backId: '',
-        backKind: imported.backKind
+        backKind: imported.backKind,
+        typeLine: imported.typeLine
       })
     }
     const tokenPrints = Array.isArray(tokenResult) ? tokenResult : [];
@@ -464,7 +531,8 @@ $('#loadMoxfield').addEventListener('click', async () => {
         frontId: '',
         back,
         backId: '',
-        backKind: back ? 'unique' : 'missing'
+        backKind: back ? 'unique' : 'missing',
+        typeLine: card.type_line || card.typeLine || card.card_faces?.[0]?.type_line || ''
       });
     }
     deck = imported;
@@ -526,6 +594,8 @@ $('#loadPipglyph').addEventListener('click', async () => {
     if (!response.ok) throw Error(`PipGlyph a répondu HTTP ${response.status}. Vérifie que le deck est public.`);
     const imported = pipglyphCards(await response.text());
     deck = imported;
+    status('Classement des cartes par type…');
+    await enrichCardTypes(deck);
     render();
     status(`${deck.length} carte(s) importée(s) depuis PipGlyph avec leurs images.`);
   } catch (err) {
@@ -591,10 +661,12 @@ async function printSheets() {
 }
 $('#printFallback').onclick = printSheets;
 
-$('#demo').onclick = () => {
+$('#demo').onclick = async () => {
   try {
     deck = parse(exampleXml);
     deckName = 'Exemple';
+    status('Classement des cartes par type…');
+    await enrichCardTypes(deck);
     deck.forEach(card => {
       card.name = card.name.replace(/ \([^)]*\)\.jpg$/i, '')
     });

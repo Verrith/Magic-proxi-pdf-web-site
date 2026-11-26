@@ -1117,3 +1117,15 @@ h1:after {
   .card.selected::after { content:"✓"; position:absolute; top:12px; right:12px; display:grid; place-items:center; width:27px; height:27px; border:2px solid #f9f5e7; border-radius:50%; background:#365c3b; color:#fff9e8; font:800 15px/1 system-ui,sans-serif; box-shadow:0 2px 8px #1118; pointer-events:none; }
   @media(max-width:760px) { .previewHeader { align-items:flex-start; flex-direction:column; } .selectionActions { justify-content:flex-start; } }
 }
+
+
+@media screen {
+  .typeFilters { display:flex; flex-wrap:wrap; gap:7px; margin:0 0 15px; }
+  .typeFilter { display:inline-flex; align-items:center; gap:7px; padding:7px 10px; border:1px solid #d9dfcf; border-radius:999px; background:#f8f8f0; color:#52624a; font:650 11px/1.2 system-ui,sans-serif; cursor:pointer; transition:background .15s,border-color .15s,transform .15s; }
+  .typeFilter:hover { transform:translateY(-1px); border-color:#adbb9d; background:#fffef7; }
+  .typeFilter.active { border-color:#879b70; background:#e8eddc; color:#304a34; box-shadow:inset 0 1px #fff; }
+  .typeFilter:focus-visible { outline:2px solid #a98a46; outline-offset:2px; }
+  .typeFilter[hidden] { display:none !important; }
+  .typeFilterCount { display:grid; place-items:center; min-width:18px; height:18px; padding:0 4px; border-radius:999px; background:#e7e9dd; color:#657157; font:700 10px/1 system-ui,sans-serif; }
+  .typeFilter.active .typeFilterCount { background:#d5dfc7; color:#36533b; }
+}

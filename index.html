@@ -6,7 +6,7 @@
   <title>
    impression de proxies ou création de pdf
   </title>
-  <link href="style.css?v=multi-delete-20261126" rel="stylesheet"/>
+  <link href="style.css?v=type-filters-20261126" rel="stylesheet"/>
  </head>
  <body>
   <main class="wrap">
@@ -82,6 +82,18 @@
         <button class="btn secondary" id="selectAll" type="button" hidden>Tout sélectionner</button>
         <button class="btn danger" id="deleteSelected" type="button" disabled hidden>Supprimer (0)</button>
        </div>
+      </div>
+      <div class="typeFilters" id="typeFilters" aria-label="Filtrer les cartes par type">
+       <button class="typeFilter active" type="button" data-card-filter="all" aria-pressed="true">Toutes <span class="typeFilterCount">0</span></button>
+       <button class="typeFilter" type="button" data-card-filter="land" aria-pressed="false" hidden>Terrains <span class="typeFilterCount">0</span></button>
+       <button class="typeFilter" type="button" data-card-filter="creature" aria-pressed="false" hidden>Créatures <span class="typeFilterCount">0</span></button>
+       <button class="typeFilter" type="button" data-card-filter="instant" aria-pressed="false" hidden>Éphémères <span class="typeFilterCount">0</span></button>
+       <button class="typeFilter" type="button" data-card-filter="sorcery" aria-pressed="false" hidden>Rituels <span class="typeFilterCount">0</span></button>
+       <button class="typeFilter" type="button" data-card-filter="artifact" aria-pressed="false" hidden>Artefacts <span class="typeFilterCount">0</span></button>
+       <button class="typeFilter" type="button" data-card-filter="enchantment" aria-pressed="false" hidden>Enchantements <span class="typeFilterCount">0</span></button>
+       <button class="typeFilter" type="button" data-card-filter="planeswalker" aria-pressed="false" hidden>Planeswalkers <span class="typeFilterCount">0</span></button>
+       <button class="typeFilter" type="button" data-card-filter="battle" aria-pressed="false" hidden>Batailles <span class="typeFilterCount">0</span></button>
+       <button class="typeFilter" type="button" data-card-filter="other" aria-pressed="false" hidden>Autres <span class="typeFilterCount">0</span></button>
       </div>
       <div class="cards" id="cards">
       </div>
@@ -162,7 +174,7 @@
     </div>
    </section>
   </div>
-  <script defer="" src="app.js?v=multi-delete-20261126">
+  <script defer="" src="app.js?v=type-filters-20261126">
   </script>
  </body>
 </html>
