@@ -1,5 +1,7 @@
 const $ = s => document.querySelector(s);
 let deck = [],
+  selectionMode = false,
+  selectedCards = new Set(),
   deckName = 'Deck',
   localImages = [],
   selectedCard = null,
@@ -93,22 +95,44 @@ function effectiveBack(card) {
   return customBackImage || (card?.backKind === 'common' && card.back ? card.back : defaultCardBack)
 }
 
+function updateSelectionControls() {
+  const toggle = $('#toggleSelection');
+  if (!toggle) return;
+  toggle.textContent = selectionMode ? 'Terminer la sélection' : 'Sélectionner plusieurs';
+  toggle.classList.toggle('active', selectionMode);
+  $('#selectionCount').hidden = !selectionMode;
+  $('#selectionCount').textContent = `${selectedCards.size} sélectionnée(s)`;
+  $('#selectAll').hidden = !selectionMode;
+  $('#deleteSelected').hidden = !selectionMode;
+  $('#deleteSelected').disabled = selectedCards.size === 0;
+  $('#deleteSelected').textContent = `Supprimer (${selectedCards.size})`;
+}
+
 function render() {
   const host = $('#cards');
   host.innerHTML = '';
+  for (const card of [...selectedCards]) if (!deck.includes(card)) selectedCards.delete(card);
   deck.forEach((c, index) => {
     const e = document.createElement('div');
-    e.className = 'card';
+    e.className = `card${selectionMode ? ' selectionMode' : ''}${selectedCards.has(c) ? ' selected' : ''}`;
     e.tabIndex = 0;
     e.setAttribute('role', 'button');
-    e.setAttribute('aria-label', `Voir le recto et le verso de ${c.name}`);
-    const open = () => showDetail(c);
-    e.addEventListener('click', open);
+    e.setAttribute('aria-pressed', String(selectedCards.has(c)));
+    e.setAttribute('aria-label', selectionMode
+      ? `${selectedCards.has(c) ? 'Désélectionner' : 'Sélectionner'} ${c.name} pour suppression`
+      : `Voir le recto et le verso de ${c.name}`);
+    const activate = () => {
+      if (selectionMode) {
+        if (selectedCards.has(c)) selectedCards.delete(c); else selectedCards.add(c);
+        e.classList.toggle('selected', selectedCards.has(c));
+        e.setAttribute('aria-pressed', String(selectedCards.has(c)));
+        e.setAttribute('aria-label', `${selectedCards.has(c) ? 'Désélectionner' : 'Sélectionner'} ${c.name} pour suppression`);
+        updateSelectionControls();
+      } else showDetail(c);
+    };
+    e.addEventListener('click', activate);
     e.addEventListener('keydown', event => {
-      if (event.key === 'Enter' || event.key === ' ') {
-        event.preventDefault();
-        open()
-      }
+      if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); activate(); }
     });
     const im = document.createElement('img');
     im.src = c.front || c.back || '';
@@ -119,8 +143,28 @@ function render() {
     host.append(e)
   });
   $('#print').disabled = !deck.length;
-  $('#printFallback').disabled = !deck.length
+  $('#printFallback').disabled = !deck.length;
+  updateSelectionControls();
 }
+
+$('#toggleSelection').addEventListener('click', () => {
+  selectionMode = !selectionMode;
+  selectedCards.clear();
+  render();
+});
+$('#selectAll').addEventListener('click', () => {
+  deck.forEach(card => selectedCards.add(card));
+  render();
+});
+$('#deleteSelected').addEventListener('click', () => {
+  const count = selectedCards.size;
+  if (!count) return;
+  deck = deck.filter(card => !selectedCards.has(card));
+  selectedCards.clear();
+  selectionMode = false;
+  render();
+  status(`${count} carte(s) supprimée(s) du deck. Elles ne seront pas dans le PDF.`);
+});
 
 function showDetail(card) {
   selectedCard = card;
@@ -185,6 +229,7 @@ $('#deleteCard').addEventListener('click', () => {
   const index = deck.indexOf(selectedCard);
   if (index < 0) return closeDetail();
   const name = selectedCard.name;
+  selectedCards.delete(selectedCard);
   deck.splice(index, 1);
   closeDetail();
   render();

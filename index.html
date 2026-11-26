@@ -6,7 +6,7 @@
   <title>
    impression de proxies ou création de pdf
   </title>
-  <link href="style.css?v=darker-cut-lines-20261120" rel="stylesheet"/>
+  <link href="style.css?v=multi-delete-20261126" rel="stylesheet"/>
  </head>
  <body>
   <main class="wrap">
@@ -74,9 +74,15 @@
       En attente d’un deck ou d’un fichier XML.
      </div>
      <div class="preview">
-      <h2>
-       Aperçu des cartes
-      </h2>
+      <div class="previewHeader">
+       <h2>Aperçu des cartes</h2>
+       <div class="selectionActions">
+        <button class="btn secondary" id="toggleSelection" type="button">Sélectionner plusieurs</button>
+        <span id="selectionCount" aria-live="polite" hidden>0 sélectionnée(s)</span>
+        <button class="btn secondary" id="selectAll" type="button" hidden>Tout sélectionner</button>
+        <button class="btn danger" id="deleteSelected" type="button" disabled hidden>Supprimer (0)</button>
+       </div>
+      </div>
       <div class="cards" id="cards">
       </div>
      </div>
@@ -156,7 +162,7 @@
     </div>
    </section>
   </div>
-  <script defer="" src="app.js?v=darker-cut-lines-20261120">
+  <script defer="" src="app.js?v=multi-delete-20261126">
   </script>
  </body>
 </html>

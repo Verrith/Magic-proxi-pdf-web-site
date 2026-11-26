@@ -1102,3 +1102,18 @@ h1:after {
   .mpcfillLink { display:inline-flex; align-items:center; justify-content:center; gap:8px; margin:2px 0 12px; text-decoration:none; }
   .mpcfillFileLabel { display:block; margin:4px 0 0; color:#56654c; font:650 13px/1.5 system-ui,sans-serif; }
 }
+
+
+@media screen {
+  .previewHeader { display:flex; align-items:center; justify-content:space-between; gap:14px; margin-bottom:14px; }
+  .previewHeader h2 { margin:0; }
+  .selectionActions { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:8px; }
+  .selectionActions .btn { min-height:36px; padding:8px 11px; font-size:12px; }
+  .selectionActions .btn.active { border-color:#9e8147; background:linear-gradient(145deg,#526d40,#354e32); color:#fff8e9; }
+  #selectionCount { color:#5d684e; font:650 12px/1.3 system-ui,sans-serif; white-space:nowrap; }
+  .selectionActions [hidden] { display:none !important; }
+  .card.selectionMode { cursor:crosshair; }
+  .card.selected { position:relative; border-color:#a58648; outline:3px solid #d8c27e; outline-offset:1px; box-shadow:0 8px 20px #654c1c2b; }
+  .card.selected::after { content:"✓"; position:absolute; top:12px; right:12px; display:grid; place-items:center; width:27px; height:27px; border:2px solid #f9f5e7; border-radius:50%; background:#365c3b; color:#fff9e8; font:800 15px/1 system-ui,sans-serif; box-shadow:0 2px 8px #1118; pointer-events:none; }
+  @media(max-width:760px) { .previewHeader { align-items:flex-start; flex-direction:column; } .selectionActions { justify-content:flex-start; } }
+}
