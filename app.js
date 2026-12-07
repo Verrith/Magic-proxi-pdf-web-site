@@ -324,6 +324,36 @@ $('#xmlFile').addEventListener('change', async e => {
   }
 });
 
+$('#cardImages').addEventListener('change', async event => {
+  const files = [...(event.target.files || [])];
+  if (!files.length) return;
+  const supported = files.filter(file => ['image/jpeg', 'image/png', 'image/webp'].includes(file.type));
+  if (supported.length !== files.length) {
+    status('Certaines images ne sont pas au format JPG, PNG ou WebP et ont été ignorées.');
+  }
+  try {
+    const startSlot = deck.length;
+    const cards = await Promise.all(supported.map((file, index) => new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve({
+        slot: startSlot + index,
+        name: file.name.replace(/\.[^.]+$/, '') || 'Carte importée',
+        front: String(reader.result),
+        frontId: '', back: '', backId: '', backKind: 'missing', sourceType: 'upload'
+      });
+      reader.onerror = () => reject(Error(`Impossible de lire ${file.name}.`));
+      reader.readAsDataURL(file);
+    })));
+    deck.push(...cards);
+    render();
+    status(`${cards.length} image(s) ajoutée(s) à l’aperçu. Elles sont prêtes pour le PDF.`);
+  } catch (error) {
+    status(error.message || 'Impossible de charger les images.');
+  } finally {
+    event.target.value = '';
+  }
+});
+
 function moxfieldId(value) {
   try {
     const url = new URL(value.trim());

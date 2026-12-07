@@ -67,6 +67,11 @@
         <a class="btn secondary mpcfillLink" href="https://mpcfill.com/editor" target="_blank" rel="noopener noreferrer">Ouvrir MPCFill ↗</a>
         <label class="mpcfillFileLabel" for="xmlFile">Puis choisis ton fichier XML</label>
         <input accept=".xml,text/xml,application/xml" id="xmlFile" type="file" aria-label="Fichier XML MPCFill">
+        <div class="drop">
+         <strong>Ajouter des images de cartes</strong>
+         <p class="hint">Sélectionne une ou plusieurs images (JPG, PNG ou WebP). Elles seront ajoutées à l’aperçu et incluses dans le PDF.</p>
+         <input accept="image/png,image/jpeg,image/webp" id="cardImages" type="file" multiple aria-label="Ajouter des images de cartes à imprimer">
+        </div>
        </div>
       </div>
      </div>
@@ -174,7 +179,7 @@
     </div>
    </section>
   </div>
-  <script defer="" src="app.js?v=type-filters-20261126">
+  <script defer="" src="app.js?v=card-image-import-20261207">
   </script>
  </body>
 </html>
