@@ -22,7 +22,7 @@ function printLayout() {
   const paper = selectedPaper(), safe = $('#printerMargins')?.checked || false,
     gap = safe ? 2 * 25.4 / 96 : 2,
     rows = safe ? 2 : 3, cardsPerPage = rows * 3,
-    scale = 1,
+    scale = safe ? 1.04 : 1,
     cardWidth = 63 * scale, cardHeight = 88 * scale,
     gridWidth = 3 * cardWidth + 2 * gap, gridHeight = rows * cardHeight + (rows - 1) * gap;
   return {
