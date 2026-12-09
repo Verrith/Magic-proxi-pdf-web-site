@@ -22,7 +22,8 @@ function printLayout() {
   const paper = selectedPaper(), safe = $('#printerMargins')?.checked || false,
     gap = safe ? 2 * 25.4 / 96 : 2,
     minSideMargin = safe ? 10.3 : 0, minTopMargin = safe ? 10 : 0,
-    scale = safe ? Math.min(1, (paper.width - 2 * minSideMargin - 2 * gap) / (3 * 63), (paper.height - 2 * minTopMargin - 2 * gap) / (3 * 88)) : 1,
+    fitScale = safe ? Math.min(1, (paper.width - 2 * minSideMargin - 2 * gap) / (3 * 63), (paper.height - 2 * minTopMargin - 2 * gap) / (3 * 88)) : 1,
+    scale = safe ? Math.min(1, fitScale + 2 * 25.4 / 96 / 88) : 1,
     cardWidth = 63 * scale, cardHeight = 88 * scale,
     gridWidth = 3 * cardWidth + 2 * gap, gridHeight = 3 * cardHeight + 2 * gap;
   return {
