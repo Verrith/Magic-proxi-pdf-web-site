@@ -109,12 +109,11 @@
       02 — Format du PDF
      </h2>
      <div class="row">
-      <label>
-       Feuille
-      </label>
-      <strong>
-       A4 · portrait
-      </strong>
+      <label for="paperSize">Feuille</label>
+      <select id="paperSize" aria-label="Format du papier">
+       <option value="a4">A4 · 210 × 297 mm</option>
+       <option value="letter">Lettre · 8,5 × 11 po</option>
+      </select>
      </div>
      <div class="row">
       <label>
@@ -179,7 +178,7 @@
     </div>
    </section>
   </div>
-  <script defer="" src="app.js?v=card-image-import-20261207">
+  <script defer="" src="app.js?v=paper-format-20261209">
   </script>
  </body>
 </html>

@@ -9,6 +9,14 @@ let deck = [],
   customBackImage = '';
 
 const defaultCardBack = 'https://drive.google.com/thumbnail?id=1LrVX0pUcye9n_0RtaDNVl2xPrQgn7CYf&sz=w2000';
+const paperFormats = {
+  a4: { name: 'A4', width: 210, height: 297, cssName: 'A4' },
+  letter: { name: 'Lettre', width: 215.9, height: 279.4, cssName: 'letter' }
+};
+
+function selectedPaper() {
+  return paperFormats[$('#paperSize')?.value] || paperFormats.a4;
+}
 
 const exampleXml = `<order>
   <details><quantity>5</quantity><bracket>18</bracket><stock>(S30) Standard Smooth</stock><foil>false</foil></details>
@@ -651,13 +659,14 @@ function pdfFileName() {
 
 async function printSheets() {
   if (!deck.length) return;
+  const paper = selectedPaper();
   const root = $('#printRoot');
   root.innerHTML = '';
   const commonBacks = $('#commonBacks').checked;
   const uniqueBacks = commonBacks ? [] : deck.filter(card => card.backKind === 'unique' && card.back);
   let placedBacks = 0;
   const appendSheet = (cards, side, sourceStart, alignedBacks = false, trailingBacks = []) => {
-    const sheet = document.createElement('div'); sheet.className = 'printSheet'; let hasImage = false;
+    const sheet = document.createElement('div'); sheet.className = 'printSheet'; sheet.style.width = `${paper.width}mm`; sheet.style.height = `${paper.height}mm`; let hasImage = false;
     const frontCount = Math.min(9, cards.length - sourceStart);
     for (let cell = 0; cell < 9; cell++) {
       const row = Math.floor(cell / 3), col = cell % 3, sourceCol = alignedBacks ? 2 - col : col,
@@ -679,15 +688,18 @@ async function printSheets() {
     if (commonBacks) appendSheet(deck, 'back', start, true);
   }
   if (!commonBacks) for (let start = placedBacks; start < uniqueBacks.length; start += 9) appendSheet(uniqueBacks, 'back', start);
-  status('Préparation des feuilles A4…');
+  status(`Préparation des feuilles ${paper.name}…`);
   await Promise.all([...root.querySelectorAll('img')].map(img => img.complete ? Promise.resolve() : new Promise(resolve => { img.onload = resolve; img.onerror = resolve; })));
   await Promise.all([...root.querySelectorAll('img[data-trim-dark-margins]')].map(async image => {
     try { image.src = trimDarkMarginDataUrl(image); if (image.decode) await image.decode(); } catch { /* keep the original if image cropping is blocked */ }
   }));
   status('Dans la fenêtre d’impression, choisis « Enregistrer au format PDF ».');
   const previousTitle = document.title;
+  const pageRule = document.createElement('style');
+  pageRule.textContent = `@page { size: ${paper.cssName} portrait; margin: 0; }`;
+  document.head.append(pageRule);
   document.title = pdfFileName().replace(/\.pdf$/i, '');
-  try { window.print(); } finally { document.title = previousTitle; }
+  try { window.print(); } finally { document.title = previousTitle; pageRule.remove(); }
 }
 $('#printFallback').onclick = printSheets;
 
@@ -811,8 +823,9 @@ function pdfBytes(pages) {
   const pageIds = pages.map((_, i) => 3 + i * 2),
     kids = pageIds.map(id => `${id} 0 R`).join(' ');
   objs[2] = [enc(`<< /Type /Pages /Kids [${kids}] /Count ${pages.length} >>`)];
-  const pw = 210 / 25.4 * 72,
-    ph = 297 / 25.4 * 72,
+  const paper = selectedPaper(),
+    pw = paper.width / 25.4 * 72,
+    ph = paper.height / 25.4 * 72,
     cw = 63 / 25.4 * 72,
     ch = 88 / 25.4 * 72,
     gap = 2 / 25.4 * 72,
@@ -899,8 +912,9 @@ $('#print').onclick = async () => {
       cols = 3,
       cw = 63 / 25.4 * 72,
       ch = 88 / 25.4 * 72,
-      pw = 210 / 25.4 * 72,
-      ph = 297 / 25.4 * 72,
+      paper = selectedPaper(),
+      pw = paper.width / 25.4 * 72,
+      ph = paper.height / 25.4 * 72,
       gap = 2 / 25.4 * 72,
       mx = (pw - (3 * cw + 2 * gap)) / 2,
       my = (ph - (3 * ch + 2 * gap)) / 2;
@@ -967,7 +981,7 @@ $('#print').onclick = async () => {
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 60000);
-    status(`PDF téléchargé : ${deck.length} carte(s), ${pages.length} pages A4.`)
+    status(`PDF téléchargé : ${deck.length} carte(s), ${pages.length} pages ${paper.name}.`)
   } catch (e) {
     status(e.message || 'Création du PDF impossible. Essaie le bouton Imprimer / enregistrer.')
   } finally {
