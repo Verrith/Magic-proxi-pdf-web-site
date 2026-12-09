@@ -666,7 +666,7 @@ async function printSheets() {
   const uniqueBacks = commonBacks ? [] : deck.filter(card => card.backKind === 'unique' && card.back);
   let placedBacks = 0;
   const appendSheet = (cards, side, sourceStart, alignedBacks = false, trailingBacks = []) => {
-    const sheet = document.createElement('div'); sheet.className = 'printSheet'; sheet.style.width = `${paper.width}mm`; sheet.style.height = `${paper.height}mm`; let hasImage = false;
+    const sheet = document.createElement('div'); sheet.className = 'printSheet'; sheet.style.setProperty('--paper-side-margin', `${(paper.width - 193) / 2}mm`); sheet.style.setProperty('--paper-top-margin', `${(paper.height - 268) / 2}mm`); sheet.style.width = `${paper.width}mm`; sheet.style.height = `${paper.height}mm`; let hasImage = false;
     const frontCount = Math.min(9, cards.length - sourceStart);
     for (let cell = 0; cell < 9; cell++) {
       const row = Math.floor(cell / 3), col = cell % 3, sourceCol = alignedBacks ? 2 - col : col,
@@ -854,12 +854,14 @@ function pdfBytes(pages) {
         image: ent.image
       })
     }
-    // Straight cut guides run across the sheet along both edges of every card.
+    // Keep cut guides within the card grid so home printers do not shrink the whole page.
     stream += '0.25 G 0.5 w\n';
-    for (const x of [mx, mx + cw, mx + cw + gap, mx + 2 * cw + gap, mx + 2 * cw + 2 * gap, mx + 3 * cw + 2 * gap])
-      stream += `${x} 0 m ${x} ${ph} l S\n`;
-    for (const y of [my, my + ch, my + ch + gap, my + 2 * ch + gap, my + 2 * ch + 2 * gap, my + 3 * ch + 2 * gap])
-      stream += `0 ${y} m ${pw} ${y} l S\n`;
+    const gridRight = mx + 3 * cw + 2 * gap,
+      gridTop = my + 3 * ch + 2 * gap;
+    for (const x of [mx, mx + cw, mx + cw + gap, mx + 2 * cw + gap, mx + 2 * cw + 2 * gap, gridRight])
+      stream += `${x} ${my} m ${x} ${gridTop} l S\n`;
+    for (const y of [my, my + ch, my + ch + gap, my + 2 * ch + gap, my + 2 * ch + 2 * gap, gridTop])
+      stream += `${mx} ${y} m ${gridRight} ${y} l S\n`;
     objs[pid] = [enc(
       `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject <<${xobj} >> >> /Contents ${cid} 0 R >>`
     )];
