@@ -6,7 +6,7 @@
   <title>
    impression de proxies ou création de pdf
   </title>
-  <link href="style.css?v=printer-safe-crop-20261209" rel="stylesheet"/>
+  <link href="style.css?v=print-options-20261209" rel="stylesheet"/>
  </head>
  <body>
   <main class="wrap">
@@ -115,6 +115,11 @@
        <option value="letter">Lettre · 8,5 × 11 po</option>
       </select>
      </div>
+     <label class="check" for="printerMargins">
+      <input id="printerMargins" type="checkbox"/>
+      Mode imprimante maison · marge d’environ 1 cm
+     </label>
+     <p class="hint">Garde les cartes hors de la zone non imprimable (environ 1 cm) et laisse 2 px entre elles. En format Lettre, elles sont légèrement réduites pour conserver 3 rangées.</p>
      <div class="row">
       <label>
        Cartes par feuille
@@ -178,7 +183,7 @@
     </div>
    </section>
   </div>
-  <script defer="" src="app.js?v=paper-format-20261209">
+  <script defer="" src="app.js?v=print-options-20261209">
   </script>
  </body>
 </html>

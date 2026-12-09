@@ -18,6 +18,20 @@ function selectedPaper() {
   return paperFormats[$('#paperSize')?.value] || paperFormats.a4;
 }
 
+function printLayout() {
+  const paper = selectedPaper(), safe = $('#printerMargins')?.checked || false,
+    gap = safe ? 2 * 25.4 / 96 : 2,
+    minSideMargin = safe ? 10.3 : 0, minTopMargin = safe ? 10 : 0,
+    scale = safe ? Math.min(1, (paper.width - 2 * minSideMargin - 2 * gap) / (3 * 63), (paper.height - 2 * minTopMargin - 2 * gap) / (3 * 88)) : 1,
+    cardWidth = 63 * scale, cardHeight = 88 * scale,
+    gridWidth = 3 * cardWidth + 2 * gap, gridHeight = 3 * cardHeight + 2 * gap;
+  return {
+    paper, gap, scale, cardWidth, cardHeight, gridWidth, gridHeight,
+    sideMargin: (paper.width - gridWidth) / 2,
+    topMargin: (paper.height - gridHeight) / 2
+  };
+}
+
 const exampleXml = `<order>
   <details><quantity>5</quantity><bracket>18</bracket><stock>(S30) Standard Smooth</stock><foil>false</foil></details>
   <fronts>
@@ -659,14 +673,14 @@ function pdfFileName() {
 
 async function printSheets() {
   if (!deck.length) return;
-  const paper = selectedPaper();
+  const layout = printLayout(), paper = layout.paper;
   const root = $('#printRoot');
   root.innerHTML = '';
   const commonBacks = $('#commonBacks').checked;
   const uniqueBacks = commonBacks ? [] : deck.filter(card => card.backKind === 'unique' && card.back);
   let placedBacks = 0;
   const appendSheet = (cards, side, sourceStart, alignedBacks = false, trailingBacks = []) => {
-    const sheet = document.createElement('div'); sheet.className = 'printSheet'; sheet.style.setProperty('--paper-side-margin', `${(paper.width - 193) / 2}mm`); sheet.style.setProperty('--paper-top-margin', `${(paper.height - 268) / 2}mm`); sheet.style.width = `${paper.width}mm`; sheet.style.height = `${paper.height}mm`; let hasImage = false;
+    const sheet = document.createElement('div'); sheet.className = 'printSheet'; sheet.style.setProperty('--paper-side-margin', `${layout.sideMargin}mm`); sheet.style.setProperty('--paper-top-margin', `${layout.topMargin}mm`); sheet.style.setProperty('--card-width', `${layout.cardWidth}mm`); sheet.style.setProperty('--card-height', `${layout.cardHeight}mm`); sheet.style.setProperty('--card-gap', `${layout.gap}mm`); sheet.style.setProperty('--card-radius', `${3 * layout.scale}mm`); sheet.style.width = `${paper.width}mm`; sheet.style.height = `${paper.height}mm`; let hasImage = false;
     const frontCount = Math.min(9, cards.length - sourceStart);
     for (let cell = 0; cell < 9; cell++) {
       const row = Math.floor(cell / 3), col = cell % 3, sourceCol = alignedBacks ? 2 - col : col,
@@ -823,15 +837,15 @@ function pdfBytes(pages) {
   const pageIds = pages.map((_, i) => 3 + i * 2),
     kids = pageIds.map(id => `${id} 0 R`).join(' ');
   objs[2] = [enc(`<< /Type /Pages /Kids [${kids}] /Count ${pages.length} >>`)];
-  const paper = selectedPaper(),
+  const layout = printLayout(), paper = layout.paper,
     pw = paper.width / 25.4 * 72,
     ph = paper.height / 25.4 * 72,
-    cw = 63 / 25.4 * 72,
-    ch = 88 / 25.4 * 72,
-    gap = 2 / 25.4 * 72,
-    mx = (pw - (3 * cw + 2 * gap)) / 2,
-    my = (ph - (3 * ch + 2 * gap)) / 2,
-    r = 3 / 25.4 * 72,
+    cw = layout.cardWidth / 25.4 * 72,
+    ch = layout.cardHeight / 25.4 * 72,
+    gap = layout.gap / 25.4 * 72,
+    mx = layout.sideMargin / 25.4 * 72,
+    my = layout.topMargin / 25.4 * 72,
+    r = 3 * layout.scale / 25.4 * 72,
     k = .55228475 * r;
   let nextId = 3 + pages.length * 2;
   pages.forEach((entries, i) => {
@@ -912,14 +926,15 @@ $('#print').onclick = async () => {
     const pages = [],
       per = 9,
       cols = 3,
-      cw = 63 / 25.4 * 72,
-      ch = 88 / 25.4 * 72,
-      paper = selectedPaper(),
+      layout = printLayout(),
+      paper = layout.paper,
+      cw = layout.cardWidth / 25.4 * 72,
+      ch = layout.cardHeight / 25.4 * 72,
       pw = paper.width / 25.4 * 72,
       ph = paper.height / 25.4 * 72,
-      gap = 2 / 25.4 * 72,
-      mx = (pw - (3 * cw + 2 * gap)) / 2,
-      my = (ph - (3 * ch + 2 * gap)) / 2;
+      gap = layout.gap / 25.4 * 72,
+      mx = layout.sideMargin / 25.4 * 72,
+      my = layout.topMargin / 25.4 * 72;
     const commonBacks = $('#commonBacks').checked;
     const appendEntries = (cards, start, side, compact = false) => {
       const entries = [];
