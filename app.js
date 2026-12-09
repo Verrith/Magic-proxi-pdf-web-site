@@ -21,13 +21,12 @@ function selectedPaper() {
 function printLayout() {
   const paper = selectedPaper(), safe = $('#printerMargins')?.checked || false,
     gap = safe ? 2 * 25.4 / 96 : 2,
-    minSideMargin = safe ? 10.3 : 0, minTopMargin = safe ? 10 : 0,
-    fitScale = safe ? Math.min(1, (paper.width - 2 * minSideMargin - 2 * gap) / (3 * 63), (paper.height - 2 * minTopMargin - 2 * gap) / (3 * 88)) : 1,
-    scale = safe ? Math.min(1, fitScale + 2 * 25.4 / 96 / 88) : 1,
+    rows = safe ? 2 : 3, cardsPerPage = rows * 3,
+    scale = 1,
     cardWidth = 63 * scale, cardHeight = 88 * scale,
-    gridWidth = 3 * cardWidth + 2 * gap, gridHeight = 3 * cardHeight + 2 * gap;
+    gridWidth = 3 * cardWidth + 2 * gap, gridHeight = rows * cardHeight + (rows - 1) * gap;
   return {
-    paper, gap, scale, cardWidth, cardHeight, gridWidth, gridHeight,
+    paper, safe, rows, cardsPerPage, gap, scale, cardWidth, cardHeight, gridWidth, gridHeight,
     sideMargin: (paper.width - gridWidth) / 2,
     topMargin: (paper.height - gridHeight) / 2
   };
@@ -681,9 +680,9 @@ async function printSheets() {
   const uniqueBacks = commonBacks ? [] : deck.filter(card => card.backKind === 'unique' && card.back);
   let placedBacks = 0;
   const appendSheet = (cards, side, sourceStart, alignedBacks = false, trailingBacks = []) => {
-    const sheet = document.createElement('div'); sheet.className = 'printSheet'; sheet.style.setProperty('--paper-side-margin', `${layout.sideMargin}mm`); sheet.style.setProperty('--paper-top-margin', `${layout.topMargin}mm`); sheet.style.setProperty('--card-width', `${layout.cardWidth}mm`); sheet.style.setProperty('--card-height', `${layout.cardHeight}mm`); sheet.style.setProperty('--card-gap', `${layout.gap}mm`); sheet.style.setProperty('--card-radius', `${3 * layout.scale}mm`); sheet.style.width = `${paper.width}mm`; sheet.style.height = `${paper.height}mm`; let hasImage = false;
-    const frontCount = Math.min(9, cards.length - sourceStart);
-    for (let cell = 0; cell < 9; cell++) {
+    const sheet = document.createElement('div'); sheet.className = 'printSheet'; sheet.style.setProperty('--paper-side-margin', `${layout.sideMargin}mm`); sheet.style.setProperty('--paper-top-margin', `${layout.topMargin}mm`); sheet.style.setProperty('--card-width', `${layout.cardWidth}mm`); sheet.style.setProperty('--card-height', `${layout.cardHeight}mm`); sheet.style.setProperty('--card-gap', `${layout.gap}mm`); sheet.style.setProperty('--card-radius', `${3 * layout.scale}mm`); sheet.style.setProperty('--card-rows', layout.rows); sheet.style.width = `${paper.width}mm`; sheet.style.height = `${paper.height}mm`; if (layout.safe) sheet.classList.add('fullCutLines'); let hasImage = false;
+    const frontCount = Math.min(layout.cardsPerPage, cards.length - sourceStart);
+    for (let cell = 0; cell < layout.cardsPerPage; cell++) {
       const row = Math.floor(cell / 3), col = cell % 3, sourceCol = alignedBacks ? 2 - col : col,
         mainCard = cards[sourceStart + row * 3 + sourceCol], tailIndex = cell - frontCount,
         isTrailingBack = !mainCard && tailIndex >= 0 && tailIndex < trailingBacks.length,
@@ -696,13 +695,13 @@ async function printSheets() {
     }
     if (hasImage) root.append(sheet);
   };
-  for (let start = 0; start < deck.length; start += 9) {
-    const frontCount = Math.min(9, deck.length - start), isLastFrontSheet = start + 9 >= deck.length,
-      trailingBacks = !commonBacks && isLastFrontSheet ? uniqueBacks.slice(0, 9 - frontCount) : [];
+  for (let start = 0; start < deck.length; start += layout.cardsPerPage) {
+    const frontCount = Math.min(layout.cardsPerPage, deck.length - start), isLastFrontSheet = start + layout.cardsPerPage >= deck.length,
+      trailingBacks = !commonBacks && isLastFrontSheet ? uniqueBacks.slice(0, layout.cardsPerPage - frontCount) : [];
     appendSheet(deck, 'front', start, false, trailingBacks); placedBacks += trailingBacks.length;
     if (commonBacks) appendSheet(deck, 'back', start, true);
   }
-  if (!commonBacks) for (let start = placedBacks; start < uniqueBacks.length; start += 9) appendSheet(uniqueBacks, 'back', start);
+  if (!commonBacks) for (let start = placedBacks; start < uniqueBacks.length; start += layout.cardsPerPage) appendSheet(uniqueBacks, 'back', start);
   status(`Préparation des feuilles ${paper.name}…`);
   await Promise.all([...root.querySelectorAll('img')].map(img => img.complete ? Promise.resolve() : new Promise(resolve => { img.onload = resolve; img.onerror = resolve; })));
   await Promise.all([...root.querySelectorAll('img[data-trim-dark-margins]')].map(async image => {
@@ -869,14 +868,14 @@ function pdfBytes(pages) {
         image: ent.image
       })
     }
-    // Keep cut guides within the card grid so home printers do not shrink the whole page.
     stream += '0.25 G 0.5 w\n';
     const gridRight = mx + 3 * cw + 2 * gap,
-      gridTop = my + 3 * ch + 2 * gap;
+      gridTop = my + layout.rows * ch + (layout.rows - 1) * gap,
+      horizontalCuts = layout.rows === 2 ? [my, my + ch, my + ch + gap, gridTop] : [my, my + ch, my + ch + gap, my + 2 * ch + gap, my + 2 * ch + 2 * gap, gridTop];
     for (const x of [mx, mx + cw, mx + cw + gap, mx + 2 * cw + gap, mx + 2 * cw + 2 * gap, gridRight])
-      stream += `${x} ${my} m ${x} ${gridTop} l S\n`;
-    for (const y of [my, my + ch, my + ch + gap, my + 2 * ch + gap, my + 2 * ch + 2 * gap, gridTop])
-      stream += `${mx} ${y} m ${gridRight} ${y} l S\n`;
+      stream += layout.safe ? `${x} 0 m ${x} ${ph} l S\n` : `${x} ${my} m ${x} ${gridTop} l S\n`;
+    for (const y of horizontalCuts)
+      stream += layout.safe ? `0 ${y} m ${pw} ${y} l S\n` : `${mx} ${y} m ${gridRight} ${y} l S\n`;
     objs[pid] = [enc(
       `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject <<${xobj} >> >> /Contents ${cid} 0 R >>`
     )];
@@ -925,9 +924,9 @@ $('#print').onclick = async () => {
       }
     }
     const pages = [],
-      per = 9,
-      cols = 3,
       layout = printLayout(),
+      per = layout.cardsPerPage,
+      cols = 3,
       paper = layout.paper,
       cw = layout.cardWidth / 25.4 * 72,
       ch = layout.cardHeight / 25.4 * 72,

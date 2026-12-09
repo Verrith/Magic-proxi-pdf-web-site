@@ -929,7 +929,7 @@ h1:after {
     break-after: page;
     display: grid;
     grid-template-columns: repeat(3, var(--card-width, 63mm));
-    grid-template-rows: repeat(3, var(--card-height, 88mm));
+    grid-template-rows: repeat(var(--card-rows, 3), var(--card-height, 88mm));
     column-gap: var(--card-gap, 2mm);
     row-gap: var(--card-gap, 2mm);
     justify-content: center;
@@ -960,6 +960,21 @@ h1:after {
       linear-gradient(90deg, #555, #555) calc(var(--card-width, 63mm) + var(--card-width, 63mm) + var(--card-gap, 2mm)) 0 / .15mm 100% no-repeat,
       linear-gradient(90deg, #555, #555) calc(var(--card-width, 63mm) + var(--card-width, 63mm) + var(--card-gap, 2mm) + var(--card-gap, 2mm)) 0 / .15mm 100% no-repeat,
       linear-gradient(90deg, #555, #555) calc(100% - .15mm) 0 / .15mm 100% no-repeat
+  }
+
+  .printSheet.fullCutLines::before {
+    inset: 0;
+    background:
+      linear-gradient(#555, #555) 0 var(--paper-top-margin, 14.5mm) / 100% .15mm no-repeat,
+      linear-gradient(#555, #555) 0 calc(var(--paper-top-margin, 14.5mm) + var(--card-height, 88mm)) / 100% .15mm no-repeat,
+      linear-gradient(#555, #555) 0 calc(var(--paper-top-margin, 14.5mm) + var(--card-height, 88mm) + var(--card-gap, 2mm)) / 100% .15mm no-repeat,
+      linear-gradient(#555, #555) 0 calc(var(--paper-top-margin, 14.5mm) + var(--card-height, 88mm) + var(--card-height, 88mm) + var(--card-gap, 2mm)) / 100% .15mm no-repeat,
+      linear-gradient(90deg, #555, #555) var(--paper-side-margin, 8.5mm) 0 / .15mm 100% no-repeat,
+      linear-gradient(90deg, #555, #555) calc(var(--paper-side-margin, 8.5mm) + var(--card-width, 63mm)) 0 / .15mm 100% no-repeat,
+      linear-gradient(90deg, #555, #555) calc(var(--paper-side-margin, 8.5mm) + var(--card-width, 63mm) + var(--card-gap, 2mm)) 0 / .15mm 100% no-repeat,
+      linear-gradient(90deg, #555, #555) calc(var(--paper-side-margin, 8.5mm) + var(--card-width, 63mm) + var(--card-width, 63mm) + var(--card-gap, 2mm)) 0 / .15mm 100% no-repeat,
+      linear-gradient(90deg, #555, #555) calc(var(--paper-side-margin, 8.5mm) + var(--card-width, 63mm) + var(--card-width, 63mm) + var(--card-gap, 2mm) + var(--card-gap, 2mm)) 0 / .15mm 100% no-repeat,
+      linear-gradient(90deg, #555, #555) calc(var(--paper-side-margin, 8.5mm) + var(--card-width, 63mm) + var(--card-width, 63mm) + var(--card-width, 63mm) + var(--card-gap, 2mm) + var(--card-gap, 2mm)) 0 / .15mm 100% no-repeat
   }
 
   .printCard {
